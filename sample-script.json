@@ -1,0 +1,23 @@
+{
+  "match": {
+    "name": "Meshi",
+    "status": "Active now",
+    "avatar": ""
+  },
+  "options": {
+    "typingIndicator": true,
+    "showTimestamps": true,
+    "showReadReceipts": true
+  },
+  "messages": [
+    { "side": "match", "text": "Haha interesting and challenging", "delay": 700, "time": "20:47" },
+    { "side": "match", "text": "Good for you, sounds like your kids have a lot of fun", "delay": 1400 },
+    { "side": "me", "text": "I really try my best", "delay": 1600 },
+    { "side": "me", "text": "Where are you from Meshi? What do you do? That was 2 questions just saying 😉", "delay": 1200 },
+    { "side": "me", "text": "And how did you end up in Dalton?? So far, wow", "delay": 1200 },
+    { "side": "match", "text": "Yeah it kind of just happened", "delay": 2200 },
+    { "side": "match", "text": "I work at the national insurance, and alongside that I opened a small business sewing swimwear", "delay": 2600 },
+    { "side": "me", "text": "That's really cool, how's the swimwear going?", "delay": 1500 },
+    { "side": "match", "text": "Going really nicely", "delay": 2000 }
+  ]
+}

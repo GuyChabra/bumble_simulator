@@ -1,0 +1,1664 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>Bumble Simulator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,500;0,600;0,700;0,800&family=Poppins:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bumble-yellow: #ffc629;
+        --sent-grad: linear-gradient(135deg, #ffd64f 0%, #ffc01e 100%);
+        --sent-text: #2b2100;
+        --match-bubble: #f1f1f4;
+        --match-text: #17171a;
+        --chat-bg: #ffffff;
+        --header-border: #ececef;
+        --muted: #9a9aa2;
+        --active: #2ecc71;
+        --panel-bg: #1b1b20;
+        --panel-bg-2: #232329;
+        --panel-line: #33333c;
+        --panel-text: #e9e9ee;
+        --panel-muted: #9a9aa8;
+        --accent: #ffc629;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+      body {
+        font-family:
+          "Nunito",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        background: radial-gradient(
+          120% 90% at 50% 12%,
+          #2b2b32 0%,
+          #17171b 55%,
+          #0d0d10 100%
+        );
+        min-height: 100vh;
+        overflow: hidden;
+      }
+
+      /* ---------- STAGE / PHONE ---------- */
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      .phone {
+        position: relative;
+        aspect-ratio: 9 / 16; /* Instagram Story (1080×1920) — fills with no bars */
+        height: min(940px, 96vh);
+        width: auto;
+        background: #000;
+        border-radius: 52px;
+        padding: 11px;
+        box-shadow:
+          0 40px 90px -20px rgba(0, 0, 0, 0.75),
+          0 0 0 1px rgba(255, 255, 255, 0.04);
+      }
+      .phone-inner {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        background: var(--chat-bg);
+        border-radius: 42px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .island {
+        position: absolute;
+        top: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 112px;
+        height: 30px;
+        background: #050505;
+        border-radius: 20px;
+        z-index: 40;
+      }
+
+      /* ---- "screen only" mode: strip the phone chrome for clean recording ---- */
+      .phone.bare {
+        padding: 0;
+        background: transparent;
+        box-shadow: none;
+        border-radius: 0;
+      }
+      .phone.bare .phone-inner {
+        border-radius: 0;
+      }
+      .phone.bare .island {
+        display: none;
+      }
+      .phone.bare .bh {
+        padding-top: 16px;
+      }
+
+      /* ---------- HEADER ---------- */
+      .bh {
+        flex: 0 0 auto;
+        padding: 44px 8px 10px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: #fff;
+        border-bottom: 1px solid var(--header-border);
+        z-index: 20;
+      }
+      .bh .chev {
+        width: 34px;
+        height: 34px;
+        flex: 0 0 auto;
+        border: none;
+        background: transparent;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: default;
+        color: #2b2b2b;
+      }
+      .bh .chev svg {
+        width: 22px;
+        height: 22px;
+      }
+      .bh .who {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .avatar {
+        width: 40px;
+        height: 40px;
+        flex: 0 0 auto;
+        position: relative;
+      }
+      .avatar .avatar-img {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        overflow: hidden;
+        background: var(--bumble-yellow);
+        background-size: cover;
+        background-position: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        color: #5a4600;
+        font-size: 15px;
+      }
+      .avatar .dot {
+        position: absolute;
+        right: -1px;
+        bottom: -1px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--active);
+        border: 2px solid #fff;
+        z-index: 1;
+      }
+      .who .meta {
+        min-width: 0;
+        line-height: 1.1;
+      }
+      .who .name {
+        font-family: "Poppins", sans-serif;
+        font-weight: 600;
+        font-size: 16px;
+        color: #161616;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .who .status {
+        font-size: 11.5px;
+        color: var(--muted);
+        font-weight: 600;
+        margin-top: 2px;
+      }
+      .bh .actions {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+      }
+      .bh .actions button {
+        width: 34px;
+        height: 34px;
+        border: none;
+        background: transparent;
+        cursor: default;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #3a3a3a;
+      }
+      .bh .actions svg {
+        width: 21px;
+        height: 21px;
+      }
+
+      /* ---------- CHAT ---------- */
+      .chat {
+        flex: 1 1 auto;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 14px 12px 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+        scroll-behavior: smooth;
+        background: #fff;
+      }
+      .chat::-webkit-scrollbar {
+        width: 0;
+      }
+
+      .tstamp {
+        align-self: center;
+        margin: 10px 0 6px;
+        font-size: 11px;
+        color: #b5b5bd;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+      }
+
+      .row {
+        display: flex;
+        width: 100%;
+      }
+      .row.me {
+        justify-content: flex-end;
+      }
+      .row.match {
+        justify-content: flex-start;
+      }
+
+      .bubble {
+        max-width: 76%;
+        padding: 9px 13px;
+        font-size: 15px;
+        line-height: 1.32;
+        font-weight: 500;
+        border-radius: 20px;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+        white-space: pre-wrap;
+        box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+        animation: pop 0.28s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+      }
+      .row.me .bubble {
+        background: var(--sent-grad);
+        color: var(--sent-text);
+        border-bottom-right-radius: 7px;
+      }
+      .row.match .bubble {
+        background: var(--match-bubble);
+        color: var(--match-text);
+        border-bottom-left-radius: 7px;
+      }
+      /* group tails: consecutive bubbles from same side sit tighter */
+      .row.stack {
+        margin-top: -7px;
+      }
+
+      @keyframes pop {
+        from {
+          opacity: 0;
+          transform: translateY(9px) scale(0.96);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      .receipt {
+        align-self: flex-end;
+        font-size: 11px;
+        color: #b0b0b8;
+        font-weight: 700;
+        margin: -8px 4px 0 0;
+      }
+
+      .typing-row {
+        display: flex;
+        justify-content: flex-start;
+      }
+      .typing {
+        background: var(--match-bubble);
+        border-radius: 20px;
+        border-bottom-left-radius: 7px;
+        padding: 12px 15px;
+        display: flex;
+        gap: 5px;
+        align-items: center;
+        animation: pop 0.2s ease both;
+      }
+      .typing span {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #b7b7bf;
+        display: inline-block;
+        animation: blink 1.3s infinite ease-in-out;
+      }
+      .typing span:nth-child(2) {
+        animation-delay: 0.18s;
+      }
+      .typing span:nth-child(3) {
+        animation-delay: 0.36s;
+      }
+      @keyframes blink {
+        0%,
+        60%,
+        100% {
+          transform: translateY(0);
+          opacity: 0.45;
+        }
+        30% {
+          transform: translateY(-4px);
+          opacity: 1;
+        }
+      }
+
+      /* ---------- INPUT BAR ---------- */
+      .inputbar {
+        flex: 0 0 auto;
+        padding: 8px 12px 20px;
+        background: #fff;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border-top: 1px solid var(--header-border);
+      }
+      .inputbar .field {
+        flex: 1 1 auto;
+        height: 40px;
+        border-radius: 22px;
+        background: #f2f2f5;
+        display: flex;
+        align-items: center;
+        padding: 0 14px;
+        gap: 8px;
+        color: #9a9aa2;
+        font-size: 14.5px;
+        font-weight: 600;
+      }
+      .inputbar .send {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        flex: 0 0 auto;
+        background: var(--bumble-yellow);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #5a4600;
+      }
+      .inputbar .send svg {
+        width: 20px;
+        height: 20px;
+      }
+      .inputbar .ico {
+        width: 26px;
+        color: #c2c2ca;
+        display: flex;
+      }
+
+      /* ---------- GEAR TOGGLE ---------- */
+      .frame-toggle {
+        position: fixed;
+        top: 18px;
+        left: 18px;
+        z-index: 60;
+        height: 46px;
+        padding: 0 16px 0 14px;
+        border-radius: 23px;
+        border: none;
+        cursor: pointer;
+        background: rgba(30, 30, 36, 0.75);
+        color: #fff;
+        backdrop-filter: blur(6px);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: "Nunito", sans-serif;
+        font-weight: 700;
+        font-size: 13px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        transition: background 0.2s;
+      }
+      .frame-toggle:hover {
+        background: rgba(45, 45, 54, 0.9);
+      }
+      .frame-toggle svg {
+        width: 20px;
+        height: 20px;
+      }
+
+      .gear {
+        position: fixed;
+        top: 18px;
+        right: 18px;
+        z-index: 60;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        border: none;
+        cursor: pointer;
+        background: rgba(30, 30, 36, 0.75);
+        color: #fff;
+        backdrop-filter: blur(6px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        transition:
+          transform 0.2s,
+          background 0.2s;
+      }
+      .gear:hover {
+        background: rgba(45, 45, 54, 0.9);
+        transform: rotate(35deg);
+      }
+      .gear svg {
+        width: 24px;
+        height: 24px;
+      }
+
+      /* ---------- DIRECTOR PANEL ---------- */
+      .director {
+        position: fixed;
+        top: 0;
+        right: 0;
+        height: 100vh;
+        width: 400px;
+        max-width: 94vw;
+        background: var(--panel-bg);
+        color: var(--panel-text);
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        box-shadow: -20px 0 60px rgba(0, 0, 0, 0.45);
+        transform: translateX(100%);
+        transition: transform 0.34s cubic-bezier(0.4, 0, 0.15, 1);
+        font-size: 14px;
+      }
+      .director.open {
+        transform: translateX(0);
+      }
+      .director .head {
+        flex: 0 0 auto;
+        padding: 16px 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--panel-line);
+      }
+      .director .head h1 {
+        margin: 0;
+        font-family: "Poppins";
+        font-size: 16px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .director .head h1 .b {
+        color: var(--bumble-yellow);
+      }
+      .closebtn {
+        background: transparent;
+        border: none;
+        color: var(--panel-muted);
+        cursor: pointer;
+        font-size: 22px;
+        line-height: 1;
+      }
+
+      .tabs {
+        flex: 0 0 auto;
+        display: flex;
+        padding: 10px 14px 0;
+        gap: 6px;
+      }
+      .tabs button {
+        flex: 1;
+        padding: 9px 0;
+        border: none;
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 13px;
+        background: var(--panel-bg-2);
+        color: var(--panel-muted);
+        border-radius: 10px 10px 0 0;
+        font-family: inherit;
+      }
+      .tabs button.active {
+        background: var(--panel-bg-2);
+        color: var(--panel-text);
+        box-shadow: inset 0 -2px 0 var(--bumble-yellow);
+      }
+
+      .scroll {
+        flex: 1 1 auto;
+        overflow-y: auto;
+        padding: 16px;
+      }
+      .scroll::-webkit-scrollbar {
+        width: 8px;
+      }
+      .scroll::-webkit-scrollbar-thumb {
+        background: #3a3a44;
+        border-radius: 4px;
+      }
+
+      .group {
+        background: var(--panel-bg-2);
+        border: 1px solid var(--panel-line);
+        border-radius: 12px;
+        padding: 14px;
+        margin-bottom: 14px;
+      }
+      .group h2 {
+        margin: 0 0 12px;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--panel-muted);
+        font-weight: 800;
+      }
+
+      label.f {
+        display: block;
+        margin-bottom: 10px;
+      }
+      label.f > span {
+        display: block;
+        font-size: 12px;
+        color: var(--panel-muted);
+        margin-bottom: 4px;
+        font-weight: 700;
+      }
+      input[type="text"],
+      input[type="number"],
+      textarea,
+      select {
+        width: 100%;
+        padding: 9px 11px;
+        border-radius: 9px;
+        border: 1px solid var(--panel-line);
+        background: #111116;
+        color: var(--panel-text);
+        font-family: inherit;
+        font-size: 14px;
+        outline: none;
+      }
+      input:focus,
+      textarea:focus,
+      select:focus {
+        border-color: var(--bumble-yellow);
+      }
+      textarea {
+        resize: vertical;
+      }
+
+      .switch-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 0;
+      }
+      .switch-row span {
+        font-weight: 700;
+        font-size: 13.5px;
+      }
+      .switch {
+        position: relative;
+        width: 42px;
+        height: 24px;
+        flex: 0 0 auto;
+      }
+      .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+        position: absolute;
+      }
+      .slider {
+        position: absolute;
+        inset: 0;
+        background: #3a3a44;
+        border-radius: 24px;
+        transition: 0.2s;
+        cursor: pointer;
+      }
+      .slider::before {
+        content: "";
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        left: 3px;
+        top: 3px;
+        background: #fff;
+        border-radius: 50%;
+        transition: 0.2s;
+      }
+      .switch input:checked + .slider {
+        background: var(--bumble-yellow);
+      }
+      .switch input:checked + .slider::before {
+        transform: translateX(18px);
+      }
+
+      /* message rows in editor */
+      .msg {
+        background: #141419;
+        border: 1px solid var(--panel-line);
+        border-radius: 11px;
+        padding: 10px;
+        margin-bottom: 10px;
+      }
+      .msg .top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .seg {
+        display: flex;
+        background: #0e0e12;
+        border-radius: 8px;
+        padding: 3px;
+        border: 1px solid var(--panel-line);
+      }
+      .seg button {
+        border: none;
+        background: transparent;
+        color: var(--panel-muted);
+        font-weight: 800;
+        font-size: 12px;
+        padding: 4px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .seg button.on-me {
+        background: var(--sent-grad);
+        color: #2b2100;
+      }
+      .seg button.on-match {
+        background: #3a3a44;
+        color: #fff;
+      }
+      .msg .grow {
+        flex: 1;
+      }
+      .iconbtn {
+        border: none;
+        background: #0e0e12;
+        color: var(--panel-muted);
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        cursor: pointer;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--panel-line);
+      }
+      .iconbtn:hover {
+        color: #fff;
+      }
+      .iconbtn.del:hover {
+        color: #ff6b6b;
+      }
+      .msg textarea {
+        min-height: 44px;
+      }
+      .msg .fine {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .msg .fine label {
+        flex: 1;
+      }
+      .msg .fine label span {
+        font-size: 11px;
+        color: var(--panel-muted);
+        font-weight: 700;
+        display: block;
+        margin-bottom: 3px;
+      }
+
+      .addbtns {
+        display: flex;
+        gap: 8px;
+        margin-top: 4px;
+      }
+      .addbtns button {
+        flex: 1;
+        padding: 10px;
+        border-radius: 9px;
+        border: 1px dashed var(--panel-line);
+        background: transparent;
+        color: var(--panel-text);
+        cursor: pointer;
+        font-weight: 800;
+        font-family: inherit;
+        font-size: 13px;
+      }
+      .addbtns button:hover {
+        border-color: var(--bumble-yellow);
+        color: var(--bumble-yellow);
+      }
+
+      #jsonArea {
+        width: 100%;
+        min-height: 52vh;
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 12.5px;
+        line-height: 1.5;
+      }
+      .jsonhint {
+        font-size: 12px;
+        color: var(--panel-muted);
+        margin: 0 0 10px;
+      }
+      .jsonerr {
+        color: #ff8080;
+        font-size: 12.5px;
+        font-weight: 700;
+        margin-top: 8px;
+        min-height: 16px;
+        white-space: pre-wrap;
+      }
+
+      /* footer controls */
+      .footer {
+        flex: 0 0 auto;
+        border-top: 1px solid var(--panel-line);
+        padding: 12px 16px;
+        background: var(--panel-bg);
+      }
+      .transport {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .transport button {
+        flex: 1;
+        padding: 11px 0;
+        border-radius: 10px;
+        border: none;
+        cursor: pointer;
+        font-weight: 800;
+        font-family: inherit;
+        font-size: 13px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+      .btn-play {
+        background: var(--bumble-yellow);
+        color: #3a2c00;
+      }
+      .btn-play:hover {
+        filter: brightness(1.05);
+      }
+      .btn-ghost {
+        background: var(--panel-bg-2);
+        color: var(--panel-text);
+        border: 1px solid var(--panel-line) !important;
+      }
+      .btn-ghost:hover {
+        border-color: var(--bumble-yellow) !important;
+      }
+      .io {
+        display: flex;
+        gap: 8px;
+      }
+      .io button {
+        flex: 1;
+        padding: 10px 0;
+        border-radius: 9px;
+        border: 1px solid var(--panel-line);
+        background: transparent;
+        color: var(--panel-text);
+        cursor: pointer;
+        font-weight: 700;
+        font-family: inherit;
+        font-size: 12.5px;
+      }
+      .io button:hover {
+        border-color: var(--bumble-yellow);
+        color: var(--bumble-yellow);
+      }
+
+      .hidden {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ===================== PHONE STAGE ===================== -->
+    <div class="stage">
+      <div class="phone">
+        <div class="phone-inner">
+          <div class="island"></div>
+
+          <!-- Header -->
+          <header class="bh">
+            <button class="chev" tabindex="-1" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M15 5l-7 7 7 7"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+            <div class="who">
+              <div class="avatar" id="avatar">
+                <div class="avatar-img" id="avatarImg">
+                  <span id="avatarInit">M</span>
+                </div>
+                <span class="dot"></span>
+              </div>
+              <div class="meta">
+                <div class="name" id="matchName">Meshi</div>
+                <div class="status" id="matchStatus">Active now</div>
+              </div>
+            </div>
+            <div class="actions">
+              <button tabindex="-1">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M6.6 10.8a15 15 0 006.6 6.6l2.2-2.2a1 1 0 011-.24 11 11 0 003.5.56 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1 11 11 0 00.56 3.5 1 1 0 01-.24 1z"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+              <button tabindex="-1">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <rect
+                    x="3"
+                    y="6"
+                    width="12"
+                    height="12"
+                    rx="2.5"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                  />
+                  <path
+                    d="M17 10l4-2.5v9L17 14z"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+              <button tabindex="-1">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <circle cx="12" cy="5" r="1.8" />
+                  <circle cx="12" cy="12" r="1.8" />
+                  <circle cx="12" cy="19" r="1.8" />
+                </svg>
+              </button>
+            </div>
+          </header>
+
+          <!-- Messages -->
+          <div class="chat" id="chat"></div>
+
+          <!-- Faux input bar -->
+          <div class="inputbar">
+            <div class="ico">
+              <svg viewBox="0 0 24 24" fill="none" width="24" height="24">
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="9"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                />
+                <path
+                  d="M8.5 14.5a4.5 4.5 0 007 0"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+                <circle cx="9" cy="10" r="1" fill="currentColor" />
+                <circle cx="15" cy="10" r="1" fill="currentColor" />
+              </svg>
+            </div>
+            <div class="field">Type a message</div>
+            <div class="send">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M4 12l16-8-6 16-3-6-7-2z" fill="currentColor" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Frame toggle -->
+    <button
+      class="frame-toggle"
+      id="frameToggle"
+      title="Toggle phone frame (F)"
+    >
+      <svg viewBox="0 0 24 24" fill="none">
+        <rect
+          x="6"
+          y="2.5"
+          width="12"
+          height="19"
+          rx="3"
+          stroke="currentColor"
+          stroke-width="1.8"
+        />
+        <path
+          d="M10 5h4"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        />
+      </svg>
+      <span id="frameLabel">Frame: On</span>
+    </button>
+
+    <!-- Gear -->
+    <button class="gear" id="gear" title="Director panel (H)">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path
+          d="M12 15a3 3 0 100-6 3 3 0 000 6z"
+          stroke="currentColor"
+          stroke-width="1.8"
+        />
+        <path
+          d="M19 12a7 7 0 00-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 00-2-1.2l-.3-2.5H8.7l-.3 2.5a7 7 0 00-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 004 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 002 1.2l.3 2.5h4.6l.3-2.5a7 7 0 002-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"
+          stroke="currentColor"
+          stroke-width="1.4"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </button>
+
+    <!-- ===================== DIRECTOR PANEL ===================== -->
+    <aside class="director open" id="director">
+      <div class="head">
+        <h1><span class="b">Bumble</span> Simulator · Director</h1>
+        <button class="closebtn" id="closePanel" title="Hide (H)">✕</button>
+      </div>
+
+      <div class="tabs">
+        <button id="tabEditor" class="active">🎛 Editor</button>
+        <button id="tabJson">{ } Raw JSON</button>
+      </div>
+
+      <!-- EDITOR VIEW -->
+      <div class="scroll" id="editorView">
+        <div class="group">
+          <h2>Match / Header</h2>
+          <label class="f"
+            ><span>Name</span
+            ><input type="text" id="fName" placeholder="e.g. Meshi"
+          /></label>
+          <label class="f"
+            ><span>Status line</span
+            ><input type="text" id="fStatus" placeholder="Active now"
+          /></label>
+          <label class="f"
+            ><span>Avatar image URL (blank = initials)</span
+            ><input type="text" id="fAvatar" placeholder="https://…"
+          /></label>
+        </div>
+
+        <div class="group">
+          <h2>Playback options</h2>
+          <div class="switch-row">
+            <span>Typing indicator</span
+            ><label class="switch"
+              ><input type="checkbox" id="optTyping" /><span
+                class="slider"
+              ></span
+            ></label>
+          </div>
+          <div class="switch-row">
+            <span>Show timestamps</span
+            ><label class="switch"
+              ><input type="checkbox" id="optTime" /><span class="slider"></span
+            ></label>
+          </div>
+          <div class="switch-row">
+            <span>Read receipts</span
+            ><label class="switch"
+              ><input type="checkbox" id="optRead" /><span class="slider"></span
+            ></label>
+          </div>
+        </div>
+
+        <div class="group">
+          <h2>Messages</h2>
+          <div id="msgList"></div>
+          <div class="addbtns">
+            <button id="addMe">+ Me</button>
+            <button id="addMatch">+ Match</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- JSON VIEW -->
+      <div class="scroll hidden" id="jsonView">
+        <p class="jsonhint">
+          Edit the full script as JSON. Click <b>Apply</b> to load it into the
+          simulator. Switching back to Editor also applies it.
+        </p>
+        <textarea id="jsonArea" spellcheck="false"></textarea>
+        <div class="io" style="margin-top: 10px">
+          <button
+            id="jsonApply"
+            class="btn-ghost"
+            style="
+              border: 1px solid var(--panel-line);
+              border-radius: 9px;
+              padding: 10px 0;
+              cursor: pointer;
+              color: var(--panel-text);
+              background: transparent;
+              font-weight: 800;
+              font-family: inherit;
+            "
+          >
+            Apply JSON ↴
+          </button>
+          <button
+            id="jsonFormat"
+            class="btn-ghost"
+            style="
+              border: 1px solid var(--panel-line);
+              border-radius: 9px;
+              padding: 10px 0;
+              cursor: pointer;
+              color: var(--panel-text);
+              background: transparent;
+              font-weight: 800;
+              font-family: inherit;
+            "
+          >
+            Format
+          </button>
+        </div>
+        <div class="jsonerr" id="jsonErr"></div>
+      </div>
+
+      <!-- FOOTER -->
+      <div class="footer">
+        <div class="transport">
+          <button class="btn-play" id="btnPlay">▶ Play</button>
+          <button class="btn-ghost" id="btnPause">⏸ Pause</button>
+          <button class="btn-ghost" id="btnReset">⟲ Reset</button>
+        </div>
+        <div class="io">
+          <button id="btnImport">⬆ Import JSON</button>
+          <button id="btnExport">⬇ Export JSON</button>
+        </div>
+        <input
+          type="file"
+          id="fileInput"
+          accept="application/json,.json"
+          class="hidden"
+        />
+      </div>
+    </aside>
+
+    <script>
+      (function () {
+        "use strict";
+
+        // ---------------- DEFAULT SCRIPT ----------------
+        const DEFAULT_STATE = {
+          match: { name: "Meshi", status: "Active now", avatar: "" },
+          options: {
+            typingIndicator: true,
+            showTimestamps: true,
+            showReadReceipts: true,
+          },
+          messages: [
+            { side: "match", text: "היי נעים להכיר 🙂", delay: 700 },
+            { side: "match", text: "מאיפה אתה?", delay: 1400 },
+            { side: "me", text: "היי 😊", delay: 1600 },
+            {
+              side: "me",
+              text: "אני מראש העין ואת?",
+              delay: 1200,
+            },
+            {
+              side: "match",
+              text: "אני ממודיעין, המקום הכי מגניב בעולם!",
+              delay: 1200,
+            },
+            { side: "me", text: "חחחח ממש הכי מגניב בעולם", delay: 2200 },
+            {
+              side: "me",
+              text: "רק מוודא ששמת לב שאני גרוש + 2, מישומה תמיד מפספסים את זה",
+              delay: 2600,
+            },
+            {
+              side: "match",
+              text: "אויש, מצטערת לא שמתי לב. שיהיה המון בהצלחה!",
+              delay: 1500,
+            },
+          ],
+        };
+
+        let state = structuredClone(DEFAULT_STATE);
+
+        // ---------------- DOM ----------------
+        const $ = (id) => document.getElementById(id);
+        const chat = $("chat");
+        const director = $("director");
+
+        // ---------------- HELPERS ----------------
+        function initials(name) {
+          const p = (name || "").trim().split(/\s+/).filter(Boolean);
+          if (!p.length) return "?";
+          return (p[0][0] + (p[1] ? p[1][0] : "")).toUpperCase();
+        }
+        function esc(s) {
+          return String(s);
+        }
+
+        // ---------------- HEADER RENDER ----------------
+        function renderHeader() {
+          $("matchName").textContent = state.match.name || "Match";
+          $("matchStatus").textContent = state.match.status || "";
+          const av = $("avatarImg");
+          if (state.match.avatar) {
+            av.style.backgroundImage = `url("${state.match.avatar}")`;
+            $("avatarInit").style.display = "none";
+          } else {
+            av.style.backgroundImage = "none";
+            $("avatarInit").style.display = "";
+            $("avatarInit").textContent = initials(state.match.name);
+          }
+        }
+
+        // ---------------- CHAT RENDER ----------------
+        let rendered = []; // {msg, node}
+
+        function clearChat() {
+          chat.innerHTML = "";
+          rendered = [];
+        }
+
+        function scrollBottom(smooth) {
+          chat.scrollTo({
+            top: chat.scrollHeight,
+            behavior: smooth ? "smooth" : "auto",
+          });
+        }
+
+        function appendMessage(msg, animate) {
+          // timestamp divider
+          if (state.options.showTimestamps && msg.time) {
+            const t = document.createElement("div");
+            t.className = "tstamp";
+            t.textContent = msg.time;
+            chat.appendChild(t);
+          }
+          const prev = rendered.length
+            ? rendered[rendered.length - 1].msg
+            : null;
+          const row = document.createElement("div");
+          row.className =
+            "row " +
+            (msg.side === "me" ? "me" : "match") +
+            (prev &&
+            prev.side === msg.side &&
+            !(state.options.showTimestamps && msg.time)
+              ? " stack"
+              : "");
+          const b = document.createElement("div");
+          b.className = "bubble";
+          b.setAttribute("dir", "auto");
+          b.textContent = msg.text;
+          if (!animate) b.style.animation = "none";
+          row.appendChild(b);
+          chat.appendChild(row);
+          rendered.push({ msg, node: row });
+          updateReceipts();
+          scrollBottom(animate);
+        }
+
+        function updateReceipts() {
+          chat.querySelectorAll(".receipt").forEach((n) => n.remove());
+          if (!state.options.showReadReceipts) return;
+          let lastMe = -1;
+          for (let i = 0; i < rendered.length; i++) {
+            if (rendered[i].msg.side === "me") lastMe = i;
+          }
+          if (lastMe === -1) return;
+          let seen = false;
+          for (let i = lastMe + 1; i < rendered.length; i++) {
+            if (rendered[i].msg.side === "match") {
+              seen = true;
+              break;
+            }
+          }
+          const r = document.createElement("div");
+          r.className = "receipt";
+          r.textContent = seen ? "Read" : "Delivered";
+          rendered[lastMe].node.insertAdjacentElement("afterend", r);
+        }
+
+        // static preview (idle): render everything with no animation
+        function renderStatic() {
+          clearChat();
+          state.messages.forEach((m) => appendMessage(m, false));
+          scrollBottom(false);
+        }
+
+        // typing bubble
+        let typingNode = null;
+        function showTyping() {
+          hideTyping();
+          const row = document.createElement("div");
+          row.className = "typing-row";
+          row.innerHTML =
+            '<div class="typing"><span></span><span></span><span></span></div>';
+          chat.appendChild(row);
+          typingNode = row;
+          scrollBottom(true);
+        }
+        function hideTyping() {
+          if (typingNode) {
+            typingNode.remove();
+            typingNode = null;
+          }
+        }
+
+        // ---------------- PLAYBACK ----------------
+        let token = 0,
+          playing = false,
+          idx = 0;
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+        function setTransport() {
+          $("btnPlay").textContent = playing
+            ? "▶ Playing…"
+            : idx > 0 && idx < state.messages.length
+              ? "▶ Resume"
+              : "▶ Play";
+          $("btnPlay").disabled = playing;
+          $("btnPlay").style.opacity = playing ? 0.6 : 1;
+        }
+
+        async function run() {
+          const my = ++token;
+          playing = true;
+          setTransport();
+          for (; idx < state.messages.length; idx++) {
+            const msg = state.messages[idx];
+            const delay = Math.max(0, Number(msg.delay) || 0);
+            const useTyping =
+              state.options.typingIndicator && msg.side === "match";
+            const typingDur = useTyping
+              ? Math.min(1200, Math.max(450, delay * 0.55))
+              : 0;
+
+            await wait(Math.max(0, delay - typingDur));
+            if (my !== token) return;
+
+            if (typingDur > 0) {
+              showTyping();
+              await wait(typingDur);
+              hideTyping();
+              if (my !== token) return;
+            }
+            appendMessage(msg, true);
+          }
+          playing = false;
+          setTransport();
+        }
+
+        function play() {
+          if (idx >= state.messages.length) {
+            idx = 0;
+          }
+          if (idx === 0) {
+            clearChat();
+          }
+          run();
+        }
+        function pause() {
+          token++;
+          playing = false;
+          hideTyping();
+          setTransport();
+        }
+        function reset() {
+          token++;
+          playing = false;
+          idx = 0;
+          hideTyping();
+          renderStatic();
+          setTransport();
+        }
+
+        // ---------------- EDITOR UI ----------------
+        function syncOptionInputs() {
+          $("fName").value = state.match.name || "";
+          $("fStatus").value = state.match.status || "";
+          $("fAvatar").value = state.match.avatar || "";
+          $("optTyping").checked = !!state.options.typingIndicator;
+          $("optTime").checked = !!state.options.showTimestamps;
+          $("optRead").checked = !!state.options.showReadReceipts;
+        }
+
+        function buildMsgList() {
+          const list = $("msgList");
+          list.innerHTML = "";
+          state.messages.forEach((m, i) => list.appendChild(msgRow(m, i)));
+        }
+
+        function msgRow(m, i) {
+          const el = document.createElement("div");
+          el.className = "msg";
+
+          const top = document.createElement("div");
+          top.className = "top";
+          const seg = document.createElement("div");
+          seg.className = "seg";
+          const bMe = document.createElement("button");
+          bMe.textContent = "Me";
+          const bMatch = document.createElement("button");
+          bMatch.textContent = "Match";
+          if (m.side === "me") bMe.classList.add("on-me");
+          else bMatch.classList.add("on-match");
+          bMe.onclick = () => {
+            m.side = "me";
+            buildMsgList();
+            previewIfIdle();
+          };
+          bMatch.onclick = () => {
+            m.side = "match";
+            buildMsgList();
+            previewIfIdle();
+          };
+          seg.append(bMe, bMatch);
+
+          const grow = document.createElement("div");
+          grow.className = "grow";
+
+          const up = mkIcon("↑", () => move(i, -1));
+          const down = mkIcon("↓", () => move(i, +1));
+          const del = mkIcon("🗑", () => {
+            state.messages.splice(i, 1);
+            buildMsgList();
+            previewIfIdle();
+          });
+          del.classList.add("del");
+          top.append(seg, grow, up, down, del);
+
+          const ta = document.createElement("textarea");
+          ta.value = m.text;
+          ta.setAttribute("dir", "auto");
+          ta.placeholder = "Message text…";
+          ta.oninput = () => {
+            m.text = ta.value;
+            previewIfIdle();
+          };
+
+          const fine = document.createElement("div");
+          fine.className = "fine";
+          const dl = document.createElement("label");
+          dl.innerHTML = "<span>Delay before (ms)</span>";
+          const dIn = document.createElement("input");
+          dIn.type = "number";
+          dIn.min = "0";
+          dIn.step = "100";
+          dIn.value = m.delay ?? 1000;
+          dIn.oninput = () => {
+            m.delay = Number(dIn.value) || 0;
+          };
+          dl.appendChild(dIn);
+          const tl = document.createElement("label");
+          tl.innerHTML = "<span>Timestamp (optional)</span>";
+          const tIn = document.createElement("input");
+          tIn.type = "text";
+          tIn.placeholder = "e.g. 20:51";
+          tIn.value = m.time || "";
+          tIn.oninput = () => {
+            m.time = tIn.value;
+            previewIfIdle();
+          };
+          tl.appendChild(tIn);
+          fine.append(dl, tl);
+
+          el.append(top, ta, fine);
+          return el;
+        }
+
+        function mkIcon(txt, fn) {
+          const b = document.createElement("button");
+          b.className = "iconbtn";
+          b.textContent = txt;
+          b.onclick = fn;
+          return b;
+        }
+        function move(i, dir) {
+          const j = i + dir;
+          if (j < 0 || j >= state.messages.length) return;
+          const a = state.messages;
+          [a[i], a[j]] = [a[j], a[i]];
+          buildMsgList();
+          previewIfIdle();
+        }
+
+        function addMessage(side) {
+          state.messages.push({ side, text: "", delay: 1200 });
+          buildMsgList();
+          const l = $("msgList");
+          l.lastElementChild.querySelector("textarea").focus();
+          previewIfIdle();
+        }
+
+        function previewIfIdle() {
+          renderHeader();
+          if (!playing && idx === 0) {
+            renderStatic();
+          }
+        }
+
+        // rebuild whole editor + header + preview from state
+        function refreshAll() {
+          syncOptionInputs();
+          buildMsgList();
+          renderHeader();
+          if (!playing) {
+            idx = 0;
+            renderStatic();
+            setTransport();
+          }
+        }
+
+        // ---------------- JSON VIEW ----------------
+        function fillJson() {
+          $("jsonArea").value = JSON.stringify(state, null, 2);
+          $("jsonErr").textContent = "";
+        }
+
+        function applyJson() {
+          try {
+            const parsed = JSON.parse($("jsonArea").value);
+            validate(parsed);
+            state = normalize(parsed);
+            $("jsonErr").textContent = "";
+            refreshAll();
+            return true;
+          } catch (e) {
+            $("jsonErr").textContent = "⚠ " + e.message;
+            return false;
+          }
+        }
+
+        function validate(o) {
+          if (typeof o !== "object" || o === null)
+            throw new Error("Root must be an object");
+          if (!Array.isArray(o.messages))
+            throw new Error("`messages` must be an array");
+          o.messages.forEach((m, i) => {
+            if (typeof m !== "object" || m === null)
+              throw new Error(`messages[${i}] must be an object`);
+            if (m.side !== "me" && m.side !== "match")
+              throw new Error(`messages[${i}].side must be "me" or "match"`);
+            if (typeof m.text !== "string")
+              throw new Error(`messages[${i}].text must be a string`);
+          });
+        }
+
+        function normalize(o) {
+          return {
+            match: {
+              name: (o.match && o.match.name) || "Match",
+              status: (o.match && o.match.status) || "",
+              avatar: (o.match && o.match.avatar) || "",
+            },
+            options: {
+              typingIndicator: !!(o.options && o.options.typingIndicator),
+              showTimestamps: !!(o.options && o.options.showTimestamps),
+              showReadReceipts: !!(o.options && o.options.showReadReceipts),
+            },
+            messages: o.messages.map((m) => ({
+              side: m.side,
+              text: m.text,
+              delay: Number(m.delay) >= 0 ? Number(m.delay) : 1000,
+              ...(m.time ? { time: String(m.time) } : {}),
+            })),
+          };
+        }
+
+        // ---------------- TABS ----------------
+        function showTab(which) {
+          const ed = which === "editor";
+          if (!ed) {
+            // leaving editor -> fill JSON
+            fillJson();
+          } else {
+            // leaving JSON -> apply, block switch if invalid
+            if (!applyJson()) return;
+          }
+          $("tabEditor").classList.toggle("active", ed);
+          $("tabJson").classList.toggle("active", !ed);
+          $("editorView").classList.toggle("hidden", !ed);
+          $("jsonView").classList.toggle("hidden", ed);
+        }
+
+        // ---------------- IMPORT / EXPORT ----------------
+        function exportJson() {
+          const blob = new Blob([JSON.stringify(state, null, 2)], {
+            type: "application/json",
+          });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          const safe = (state.match.name || "script").replace(/[^\w\-]+/g, "_");
+          a.href = url;
+          a.download = `bumble-${safe}.json`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+        function importJson(file) {
+          const rd = new FileReader();
+          rd.onload = () => {
+            try {
+              const parsed = JSON.parse(rd.result);
+              validate(parsed);
+              state = normalize(parsed);
+              refreshAll();
+              if ($("jsonView").classList.contains("hidden") === false)
+                fillJson();
+            } catch (e) {
+              alert("Invalid file: " + e.message);
+            }
+          };
+          rd.readAsText(file);
+        }
+
+        // ---------------- PANEL TOGGLE ----------------
+        function togglePanel(force) {
+          const open =
+            force === undefined ? !director.classList.contains("open") : force;
+          director.classList.toggle("open", open);
+        }
+
+        // ---------------- WIRE UP ----------------
+        $("fName").oninput = (e) => {
+          state.match.name = e.target.value;
+          renderHeader();
+        };
+        $("fStatus").oninput = (e) => {
+          state.match.status = e.target.value;
+          renderHeader();
+        };
+        $("fAvatar").oninput = (e) => {
+          state.match.avatar = e.target.value.trim();
+          renderHeader();
+        };
+        $("optTyping").onchange = (e) => {
+          state.options.typingIndicator = e.target.checked;
+        };
+        $("optTime").onchange = (e) => {
+          state.options.showTimestamps = e.target.checked;
+          previewIfIdle();
+        };
+        $("optRead").onchange = (e) => {
+          state.options.showReadReceipts = e.target.checked;
+          previewIfIdle();
+        };
+
+        $("addMe").onclick = () => addMessage("me");
+        $("addMatch").onclick = () => addMessage("match");
+
+        $("tabEditor").onclick = () => showTab("editor");
+        $("tabJson").onclick = () => showTab("json");
+        $("jsonApply").onclick = applyJson;
+        $("jsonFormat").onclick = () => {
+          if (applyJson()) fillJson();
+        };
+
+        $("btnPlay").onclick = play;
+        $("btnPause").onclick = pause;
+        $("btnReset").onclick = reset;
+
+        $("btnExport").onclick = exportJson;
+        $("btnImport").onclick = () => $("fileInput").click();
+        $("fileInput").onchange = (e) => {
+          if (e.target.files[0]) importJson(e.target.files[0]);
+          e.target.value = "";
+        };
+
+        $("gear").onclick = () => togglePanel();
+        $("closePanel").onclick = () => togglePanel(false);
+
+        const phone = document.querySelector(".phone");
+        function toggleFrame(force) {
+          const bare =
+            force === undefined ? !phone.classList.contains("bare") : force;
+          phone.classList.toggle("bare", bare);
+          $("frameLabel").textContent = bare ? "Frame: Off" : "Frame: On";
+        }
+        $("frameToggle").onclick = () => toggleFrame();
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            document.activeElement &&
+            /INPUT|TEXTAREA/.test(document.activeElement.tagName)
+          )
+            return;
+          if (e.key === "h" || e.key === "H") togglePanel();
+          if (e.key === "f" || e.key === "F") toggleFrame();
+        });
+
+        // ---------------- INIT ----------------
+        refreshAll();
+      })();
+    </script>
+  </body>
+</html>
