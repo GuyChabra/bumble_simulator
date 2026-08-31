@@ -2,7 +2,7 @@
 
 A single-file web app that simulates a chat conversation inside the Bumble dating app.
 Built for **screen recording** — a realistic, cinematic mobile-phone view you can play back
-message-by-message with typing indicators, read receipts, and configurable timing.
+message-by-message with typing indicators, "Seen" receipts, and configurable timing.
 
 ## Run it
 
@@ -55,14 +55,14 @@ Then:
    capture zone, so they never appear in the video. Press **`G`** to toggle the guide off.
 5. Start your screen recorder, then press **▶ Play**.
    Messages reveal on their configured delays, the match gets a typing indicator,
-   the chat auto-smooth-scrolls, and read receipts appear as the match "sees" your messages.
+   the chat auto-smooth-scrolls, and "Seen" appears as the match starts typing back.
 
 ## Director panel
 
 Toggle it with the ⚙ button (top-right) or the **`H`** key.
 
 - **Editor tab** — form UI: match name / status / avatar URL, playback toggles
-  (typing indicator, timestamps, read receipts), and a message list you can add to,
+  (typing indicator, timestamps, "Seen" receipts), and a message list you can add to,
   reorder (↑ ↓), and delete (🗑). Each message has a **side** (Me / Match), text,
   a **delay** (ms, the pause *before* it appears), and an optional **timestamp** divider.
 - **Raw JSON tab** — edit the entire script as JSON. **Apply** loads it into the sim;

@@ -1218,7 +1218,7 @@
             ></label>
           </div>
           <div class="switch-row">
-            <span>Read receipts</span
+            <span>Seen receipts</span
             ><label class="switch"
               ><input type="checkbox" id="optRead" /><span class="slider"></span
             ></label>
@@ -1422,7 +1422,9 @@
             if (rendered[i].msg.side === "me") lastMe = i;
           }
           if (lastMe === -1) return;
-          let seen = false;
+          // "Read" as soon as the match is typing (typingNode present), or once
+          // any match reply has appeared after our last message
+          let seen = !!typingNode;
           for (let i = lastMe + 1; i < rendered.length; i++) {
             if (rendered[i].msg.side === "match") {
               seen = true;
@@ -1431,7 +1433,7 @@
           }
           const r = document.createElement("div");
           r.className = "receipt";
-          r.textContent = seen ? "Read" : "Delivered";
+          r.textContent = seen ? "Seen" : "Delivered";
           rendered[lastMe].node.insertAdjacentElement("afterend", r);
         }
 
@@ -1452,6 +1454,7 @@
             '<div class="typing"><span></span><span></span><span></span></div>';
           chat.appendChild(row);
           typingNode = row;
+          updateReceipts(); // flip last "Delivered" → "Read" now they're typing
           scrollBottom(true);
         }
         function hideTyping() {
