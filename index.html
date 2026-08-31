@@ -16,10 +16,11 @@
     <style>
       :root {
         --bumble-yellow: #ffc629;
-        --sent-grad: linear-gradient(135deg, #ffd64f 0%, #ffc01e 100%);
-        --sent-text: #2b2100;
-        --match-bubble: #f1f1f4;
-        --match-text: #17171a;
+        /* flat, soft Bumble chat yellow — matches the real app (no gradient) */
+        --sent-grad: #fce04e;
+        --sent-text: #1a1a1c;
+        --match-bubble: #f0f0f2;
+        --match-text: #1a1a1c;
         --chat-bg: #ffffff;
         --header-border: #ececef;
         --muted: #9a9aa2;
@@ -48,12 +49,17 @@
           "Segoe UI",
           Roboto,
           sans-serif;
-        background: radial-gradient(
-          120% 90% at 50% 12%,
-          #2b2b32 0%,
-          #17171b 55%,
-          #0d0d10 100%
-        );
+        /* soft aurora mesh — pastel blobs + faint grain to avoid banding on IG */
+        background-color: #f3f1f8;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"),
+          radial-gradient(at 12% 18%, rgba(255, 178, 148, 0.55) 0px, transparent 55%),
+          radial-gradient(at 88% 12%, rgba(168, 203, 255, 0.5) 0px, transparent 55%),
+          radial-gradient(at 90% 84%, rgba(255, 213, 138, 0.5) 0px, transparent 55%),
+          radial-gradient(at 10% 88%, rgba(176, 240, 206, 0.46) 0px, transparent 55%),
+          radial-gradient(at 50% 52%, rgba(216, 188, 255, 0.42) 0px, transparent 62%);
+        background-size:
+          150px 150px,
+          cover, cover, cover, cover, cover;
         min-height: 100vh;
         overflow: hidden;
       }
@@ -65,19 +71,55 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 24px;
+        padding: 64px 60px 56px;
       }
       .phone {
         position: relative;
-        aspect-ratio: 9 / 16; /* Instagram Story (1080×1920) — fills with no bars */
-        height: min(940px, 96vh);
+        aspect-ratio: 9 / 16; /* Instagram Story / Reel (1080×1920) — fills with no bars */
+        /* fixed size (not vh) so Chrome's "sharing this tab" bar can't shrink the
+           phone mid-record — keeps setup and recording identically composed.
+           Falls back to 90vh only on very short windows so it never overflows. */
+        height: min(740px, 90vh);
         width: auto;
         background: #000;
-        border-radius: 52px;
-        padding: 11px;
-        box-shadow:
-          0 40px 90px -20px rgba(0, 0, 0, 0.75),
-          0 0 0 1px rgba(255, 255, 255, 0.04);
+        border-radius: 54px;
+        padding: 9px;
+        box-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.18);
+      }
+
+      /* ---- REC GUIDE: dashed 9:16 crop box, sits OUTSIDE the phone so it
+             never lands in the recording. Toggle with G. ---- */
+      .phone::after {
+        content: "";
+        position: absolute;
+        /* even margin around the phone — the phone screen itself is the 9:16
+           crop; this box is just a visual guide sitting outside it */
+        inset: -24px;
+        border: 2px dashed rgba(0, 0, 0, 0.35);
+        border-radius: 0;
+        pointer-events: none;
+        z-index: 55;
+      }
+      .phone::before {
+        content: "◉  RECORD AREA · 9:16";
+        position: absolute;
+        left: -24px;
+        bottom: 100%;
+        margin-bottom: 28px;
+        font-family: "Nunito", sans-serif;
+        font-weight: 800;
+        font-size: 12px;
+        letter-spacing: 0.09em;
+        color: rgba(0, 0, 0, 0.5);
+        white-space: nowrap;
+        pointer-events: none;
+        z-index: 55;
+      }
+      body.noguide .phone::after {
+        border-color: transparent;
+      }
+      body.noguide .phone::before {
+        display: none;
       }
       .phone-inner {
         position: relative;
@@ -104,6 +146,35 @@
         z-index: 40;
       }
 
+      /* ---------- STATUS BAR (iOS-style, fills the empty top) ---------- */
+      .statusbar {
+        flex: 0 0 auto;
+        height: 50px;
+        padding: 16px 28px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #fff;
+        color: #0b0b0d;
+        position: relative;
+        z-index: 21;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+      }
+      .statusbar .sb-time {
+        font-weight: 700;
+        font-size: 16px;
+        letter-spacing: 0.01em;
+      }
+      .statusbar .sb-right {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .statusbar .sb-right svg {
+        display: block;
+      }
+
       /* ---- "screen only" mode: strip the phone chrome for clean recording ---- */
       .phone.bare {
         padding: 0;
@@ -117,17 +188,18 @@
       .phone.bare .island {
         display: none;
       }
-      .phone.bare .bh {
-        padding-top: 16px;
+      .phone.bare .statusbar {
+        height: 44px;
+        padding-top: 12px;
       }
 
       /* ---------- HEADER ---------- */
       .bh {
         flex: 0 0 auto;
-        padding: 44px 8px 10px;
+        padding: 6px 12px 12px;
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 8px;
         background: #fff;
         border-bottom: 1px solid var(--header-border);
         z-index: 20;
@@ -156,8 +228,8 @@
         min-width: 0;
       }
       .avatar {
-        width: 40px;
-        height: 40px;
+        width: 42px;
+        height: 42px;
         flex: 0 0 auto;
         position: relative;
       }
@@ -174,7 +246,7 @@
         justify-content: center;
         font-weight: 700;
         color: #5a4600;
-        font-size: 15px;
+        font-size: 17px;
       }
       .avatar .dot {
         position: absolute;
@@ -193,14 +265,14 @@
       }
       .who .name {
         font-weight: 600;
-        font-size: 17.5px;
-        color: #161616;
+        font-size: 18px;
+        color: #141414;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
       .who .status {
-        font-size: 13px;
+        font-size: 13.5px;
         color: var(--muted);
         font-weight: 600;
         margin-top: 2px;
@@ -231,7 +303,7 @@
         flex: 1 1 auto;
         overflow-y: auto;
         overflow-x: hidden;
-        padding: 14px 12px 8px;
+        padding: 16px 14px 10px;
         display: flex;
         flex-direction: column;
         gap: 11px;
@@ -244,11 +316,11 @@
 
       .tstamp {
         align-self: center;
-        margin: 10px 0 6px;
-        font-size: 11px;
-        color: #b5b5bd;
-        font-weight: 700;
-        letter-spacing: 0.02em;
+        margin: 14px 0 10px;
+        font-size: 14px;
+        color: #9a9aa0;
+        font-weight: 500;
+        letter-spacing: 0;
       }
 
       .row {
@@ -263,31 +335,28 @@
       }
 
       .bubble {
-        max-width: 78%;
-        padding: 10px 14px;
-        font-size: 17.5px;
-        line-height: 1.34;
+        max-width: 80%;
+        padding: 12px 17px;
+        font-size: 20px;
+        line-height: 1.4;
         font-weight: 500;
         border-radius: 20px;
         word-wrap: break-word;
         overflow-wrap: break-word;
         white-space: pre-wrap;
-        box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
         animation: pop 0.28s cubic-bezier(0.2, 0.8, 0.3, 1) both;
       }
       .row.me .bubble {
         background: var(--sent-grad);
         color: var(--sent-text);
-        border-bottom-right-radius: 7px;
       }
       .row.match .bubble {
         background: var(--match-bubble);
         color: var(--match-text);
-        border-bottom-left-radius: 7px;
       }
       /* group tails: consecutive bubbles from same side sit tighter */
       .row.stack {
-        margin-top: -7px;
+        margin-top: -6px;
       }
 
       @keyframes pop {
@@ -303,9 +372,10 @@
 
       .receipt {
         align-self: flex-end;
-        font-size: 12.5px;
-        color: #b0b0b8;
-        font-weight: 700;
+        font-size: 14px;
+        color: #9a9aa0;
+        font-weight: 500;
+        /* negative top pulls it up against the message (offsets the chat gap) */
         margin: -8px 4px 0 0;
       }
 
@@ -316,7 +386,6 @@
       .typing {
         background: var(--match-bubble);
         border-radius: 20px;
-        border-bottom-left-radius: 7px;
         padding: 12px 15px;
         display: flex;
         gap: 5px;
@@ -362,15 +431,15 @@
       }
       .inputbar .field {
         flex: 1 1 auto;
-        height: 40px;
-        border-radius: 22px;
+        height: 44px;
+        border-radius: 24px;
         background: #f2f2f5;
         display: flex;
         align-items: center;
-        padding: 0 14px;
+        padding: 0 16px;
         gap: 8px;
         color: #9a9aa2;
-        font-size: 14.5px;
+        font-size: 16px;
         font-weight: 600;
       }
       .inputbar .send {
@@ -830,7 +899,93 @@
       .hidden {
         display: none !important;
       }
-    </style>
+
+      /* "record mode": panel hidden → hide the dev controls for a clean top.
+         Keyboard still works (H = panel, F = frame). */
+      /* only hide the dev controls while actually recording, so they never
+         land in the capture — NOT on a normal panel close (you need the gear
+         to reopen the panel) */
+      body.capturing .frame-toggle,
+      body.capturing .gear {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(-8px);
+        transition:
+          opacity 0.2s,
+          transform 0.2s;
+      }
+
+      /* ---------- IN-APP RECORDER ---------- */
+      .btn-record {
+        width: 100%;
+        padding: 13px 0;
+        margin-bottom: 8px;
+        border: none;
+        border-radius: 11px;
+        cursor: pointer;
+        background: linear-gradient(135deg, #ff5c78, #ff3b5c);
+        color: #fff;
+        font-family: inherit;
+        font-weight: 800;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        box-shadow: 0 6px 18px rgba(255, 59, 92, 0.35);
+      }
+      .btn-record:hover {
+        filter: brightness(1.05);
+      }
+      .btn-record .dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #fff;
+      }
+      .rec-hint {
+        font-size: 11px;
+        color: var(--panel-muted);
+        text-align: center;
+        line-height: 1.4;
+        margin: 0 0 12px;
+      }
+      .rec-stop {
+        position: fixed;
+        top: 18px;
+        left: 18px;
+        z-index: 70;
+        display: none;
+        align-items: center;
+        gap: 9px;
+        height: 46px;
+        padding: 0 20px;
+        border: none;
+        border-radius: 23px;
+        cursor: pointer;
+        background: #111;
+        color: #fff;
+        font-family: "Nunito", sans-serif;
+        font-weight: 800;
+        font-size: 14px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      }
+      .rec-stop.show {
+        display: flex;
+      }
+      .rec-stop .dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #ff3b5c;
+        animation: recpulse 1s infinite;
+      }
+      @keyframes recpulse {
+        50% {
+          opacity: 0.25;
+        }
+      }
+</style>
   </head>
   <body>
     <!-- ===================== PHONE STAGE ===================== -->
@@ -838,6 +993,31 @@
       <div class="phone">
         <div class="phone-inner">
           <div class="island"></div>
+
+          <!-- Status bar -->
+          <div class="statusbar">
+            <div class="sb-time" id="sbTime">9:41</div>
+            <div class="sb-right">
+              <!-- cellular -->
+              <svg width="19" height="13" viewBox="0 0 19 13" fill="currentColor" aria-hidden="true">
+                <rect x="0" y="9" width="3.2" height="4" rx="1" />
+                <rect x="5.3" y="6" width="3.2" height="7" rx="1" />
+                <rect x="10.6" y="3" width="3.2" height="10" rx="1" />
+                <rect x="15.8" y="0" width="3.2" height="13" rx="1" />
+              </svg>
+              <!-- wifi -->
+              <svg width="18" height="13" viewBox="0 0 18 13" fill="currentColor" aria-hidden="true">
+                <path d="M9 2.4c2.75 0 5.28 1.02 7.2 2.7a.6.6 0 0 1 .04.86l-.9.98a.6.6 0 0 1-.84.03A8.9 8.9 0 0 0 9 4.7a8.9 8.9 0 0 0-5.5 2.26.6.6 0 0 1-.84-.03l-.9-.98a.6.6 0 0 1 .04-.86A10.86 10.86 0 0 1 9 2.4Z" />
+                <path d="M9 7.1c1.4 0 2.7.52 3.7 1.4a.6.6 0 0 1 .03.86l-3.3 3.4a.6.6 0 0 1-.86 0l-3.3-3.4a.6.6 0 0 1 .03-.86A5.6 5.6 0 0 1 9 7.1Z" />
+              </svg>
+              <!-- battery -->
+              <svg width="27" height="13" viewBox="0 0 27 13" fill="none" aria-hidden="true">
+                <rect x="0.6" y="0.6" width="22" height="11.8" rx="3.2" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.1" />
+                <rect x="2.2" y="2.2" width="18.4" height="8.6" rx="1.8" fill="currentColor" />
+                <path d="M24.4 4.3c1.05.35 1.05 4.05 0 4.4" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.3" stroke-linecap="round" />
+              </svg>
+            </div>
+          </div>
 
           <!-- Header -->
           <header class="bh">
@@ -982,6 +1162,11 @@
       </svg>
     </button>
 
+    <!-- Floating stop button (shown only while recording) -->
+    <button class="rec-stop" id="recStop">
+      <span class="dot"></span> Stop &amp; save
+    </button>
+
     <!-- ===================== DIRECTOR PANEL ===================== -->
     <aside class="director open" id="director">
       <div class="head">
@@ -1097,16 +1282,9 @@
           <button class="btn-ghost" id="btnPause">⏸ Pause</button>
           <button class="btn-ghost" id="btnReset">⟲ Reset</button>
         </div>
-        <div class="io">
-          <button id="btnImport">⬆ Import JSON</button>
-          <button id="btnExport">⬇ Export JSON</button>
-        </div>
-        <input
-          type="file"
-          id="fileInput"
-          accept="application/json,.json"
-          class="hidden"
-        />
+        <button class="btn-record" id="recBtn">
+          <span class="dot"></span> Record
+        </button>
       </div>
     </aside>
 
@@ -1171,6 +1349,9 @@
         function renderHeader() {
           $("matchName").textContent = state.match.name || "Match";
           $("matchStatus").textContent = state.match.status || "";
+          // green "online" dot only shows when there's a status (like the real app)
+          const dot = document.querySelector("#avatar .dot");
+          if (dot) dot.style.display = state.match.status ? "" : "none";
           const av = $("avatarImg");
           if (state.match.avatar) {
             av.style.backgroundImage = `url("${state.match.avatar}")`;
@@ -1342,6 +1523,142 @@
           hideTyping();
           renderStatic();
           setTransport();
+        }
+
+        // ---------------- IN-APP RECORDER ----------------
+        // Records the tab from *inside* the browser (always SDR/sRGB, so colors
+        // stay correct — no macOS HDR issue), auto-crops to the phone (9:16),
+        // plays the script from the start, then downloads a ready file.
+        let recording = false;
+        let currentRec = null;
+
+        async function recordReel() {
+          if (recording) return;
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+            alert("Screen capture isn't available in this browser. Use Chrome.");
+            return;
+          }
+          let displayStream;
+          try {
+            displayStream = await navigator.mediaDevices.getDisplayMedia({
+              preferCurrentTab: true,
+              video: { frameRate: 30 },
+              audio: false,
+            });
+          } catch (e) {
+            return; // user cancelled the picker
+          }
+
+          recording = true;
+          togglePanel(false); // clean stage
+          document.body.classList.add("noguide", "capturing");
+          $("recStop").classList.add("show");
+
+          // hidden <video> playing the captured tab
+          const srcVideo = document.createElement("video");
+          srcVideo.srcObject = displayStream;
+          srcVideo.muted = true;
+          await srcVideo.play().catch(() => {});
+          if (!srcVideo.videoWidth) {
+            await new Promise((r) => (srcVideo.onloadedmetadata = r));
+          }
+
+          // let the panel-close animation finish before we measure & crop
+          await wait(450);
+
+          // capture the RECORD AREA box: the phone + the 24px margin the dashes
+          // mark (must match the .phone::after inset). Guide is hidden (noguide).
+          const M = 24;
+          const rect = phone.getBoundingClientRect();
+          const areaX = rect.left - M;
+          const areaY = rect.top - M;
+          const areaW = rect.width + M * 2;
+          const areaH = rect.height + M * 2;
+          const scaleX = srcVideo.videoWidth / window.innerWidth;
+          const scaleY = srcVideo.videoHeight / window.innerHeight;
+          const sx = Math.max(0, areaX * scaleX);
+          const sy = Math.max(0, areaY * scaleY);
+          const sw = areaW * scaleX;
+          const sh = areaH * scaleY;
+
+          const outH = 1920;
+          const outW = Math.round((outH * areaW) / areaH);
+          const canvas = document.createElement("canvas");
+          canvas.width = outW;
+          canvas.height = outH;
+          const ctx = canvas.getContext("2d");
+          let raf = 0;
+          const draw = () => {
+            ctx.drawImage(srcVideo, sx, sy, sw, sh, 0, 0, outW, outH);
+            raf = requestAnimationFrame(draw);
+          };
+          draw();
+
+          const canvasStream = canvas.captureStream(30);
+          const mime =
+            [
+              "video/mp4;codecs=avc1.42E01E",
+              "video/mp4",
+              "video/webm;codecs=vp9",
+              "video/webm",
+            ].find((t) => MediaRecorder.isTypeSupported(t)) || "";
+          const rec = new MediaRecorder(
+            canvasStream,
+            mime ? { mimeType: mime, videoBitsPerSecond: 12000000 } : {}
+          );
+          currentRec = rec;
+          const chunks = [];
+          rec.ondataavailable = (e) => {
+            if (e.data && e.data.size) chunks.push(e.data);
+          };
+          rec.onstop = () => {
+            cancelAnimationFrame(raf);
+            displayStream.getTracks().forEach((t) => t.stop());
+            canvasStream.getTracks().forEach((t) => t.stop());
+            const type = mime.split(";")[0] || "video/webm";
+            const ext = type.indexOf("mp4") !== -1 ? "mp4" : "webm";
+            const blob = new Blob(chunks, { type });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            const safe = (state.match.name || "reel").replace(/[^\w\-]+/g, "_");
+            a.href = url;
+            a.download = `bumble-reel-${safe}.${ext}`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+            recording = false;
+            currentRec = null;
+            $("recStop").classList.remove("show");
+            document.body.classList.remove("noguide", "capturing");
+            reset();
+          };
+
+          // if the user ends sharing from the browser's own bar
+          displayStream.getVideoTracks()[0].addEventListener("ended", () => {
+            if (rec.state !== "inactive") rec.stop();
+          });
+
+          rec.start();
+
+          // play the script from the very start
+          token++;
+          playing = false;
+          idx = 0;
+          clearChat();
+          await run();
+
+          // keep rolling ~3s after the last message so it lingers, then stop
+          if (rec.state !== "inactive") {
+            await wait(3000);
+            if (rec.state !== "inactive") rec.stop();
+          }
+        }
+
+        function stopRecording() {
+          if (currentRec && currentRec.state !== "inactive") {
+            token++; // halt playback
+            playing = false;
+            currentRec.stop();
+          }
         }
 
         // ---------------- EDITOR UI ----------------
@@ -1628,13 +1945,8 @@
         $("btnPlay").onclick = play;
         $("btnPause").onclick = pause;
         $("btnReset").onclick = reset;
-
-        $("btnExport").onclick = exportJson;
-        $("btnImport").onclick = () => $("fileInput").click();
-        $("fileInput").onchange = (e) => {
-          if (e.target.files[0]) importJson(e.target.files[0]);
-          e.target.value = "";
-        };
+        $("recBtn").onclick = recordReel;
+        $("recStop").onclick = stopRecording;
 
         $("gear").onclick = () => togglePanel();
         $("closePanel").onclick = () => togglePanel(false);
@@ -1656,6 +1968,8 @@
             return;
           if (e.key === "h" || e.key === "H") togglePanel();
           if (e.key === "f" || e.key === "F") toggleFrame();
+          if (e.key === "g" || e.key === "G")
+            document.body.classList.toggle("noguide");
         });
 
         // ---------------- INIT ----------------

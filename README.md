@@ -22,14 +22,38 @@ python3 -m http.server 8080
 
 Deploy anywhere static (GitHub Pages, Netlify, Vercel, S3) — it's one HTML file.
 
-## Recording a clean video
+## Recording (easiest — built-in, correct colors)
+
+Use the **● Record** button in the Director panel. It records *inside the browser*,
+so the video is always plain **SDR/sRGB** — this sidesteps the macOS "screen recording comes
+out washed-out" problem, which happens because `cmd+shift+5` captures the physical display in
+**HDR** (BT.2020 + PQ) and Instagram/most players don't tone-map it.
+
+1. Configure your script, choose bare/framed (**`F`**) and the vibe you want.
+2. Click **● Record**. When the browser asks what to share, pick **"This Tab"**.
+3. It hides the panel, auto-crops to the record-area box, plays your script from the start,
+   then **auto-stops and downloads** an `.mp4` (Instagram-ready). Hit **■ Stop & save**
+   (top-left) to end early.
+
+Chrome recommended (it supports tab capture + mp4). The download is named `bumble-reel-<name>.mp4`.
+
+## Recording with an external screen recorder
+
+If you'd rather use `cmd+shift+5` or another recorder, first turn off HDR:
+**System Settings → Displays → uncheck High Dynamic Range** (otherwise colors wash out).
+Then:
 
 1. Configure your script in the **Director panel** (right side).
-2. Press **`H`** or the ✕ to hide the panel for a clean phone view.
+2. Press **`H`**, the ✕, or the ⚙ button to hide the panel for a clean phone view
+   (the ⚙ and Frame buttons stay visible so you can always toggle back — they only
+   disappear while the built-in **Record** is actively capturing).
 3. Optionally press **`F`** (or the **Frame** button, top-left) to switch to **screen-only**
    mode — this drops the phone bezel and dynamic island so the chat content fills the full
-   9:16 frame, ideal for a full-bleed Instagram Story recording.
-4. Start your screen recorder, then press **▶ Play**.
+   9:16 frame, ideal for a full-bleed Instagram Story / Reel recording.
+4. A dashed **`RECORD AREA · 9:16`** box frames the exact region to capture — set your
+   screen recorder's crop to it for a perfect Reel fit. The dashes sit just outside the
+   capture zone, so they never appear in the video. Press **`G`** to toggle the guide off.
+5. Start your screen recorder, then press **▶ Play**.
    Messages reveal on their configured delays, the match gets a typing indicator,
    the chat auto-smooth-scrolls, and read receipts appear as the match "sees" your messages.
 
@@ -52,13 +76,6 @@ The two tabs are two views of the **same** script — edit in whichever you pref
 - **▶ Play / Resume** — runs from the start (or resumes after a pause).
 - **⏸ Pause** — freezes playback; Play resumes where it stopped.
 - **⟲ Reset** — clears the timeline back to the full static preview.
-
-## Import / Export
-
-- **⬇ Export JSON** — downloads the whole config as `bumble-<name>.json`.
-- **⬆ Import JSON** — loads a saved script file.
-
-`sample-script.json` is an example you can import to see the format.
 
 ## Script format
 
