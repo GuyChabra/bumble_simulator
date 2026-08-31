@@ -49,17 +49,19 @@
           "Segoe UI",
           Roboto,
           sans-serif;
-        /* soft aurora mesh — pastel blobs + faint grain to avoid banding on IG */
-        background-color: #f3f1f8;
+        /* light Instagram-gradient mesh (purple → magenta → orange → yellow)
+           + faint grain to avoid banding on IG */
+        background-color: #fdf4f4;
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"),
-          radial-gradient(at 12% 18%, rgba(255, 178, 148, 0.55) 0px, transparent 55%),
-          radial-gradient(at 88% 12%, rgba(168, 203, 255, 0.5) 0px, transparent 55%),
-          radial-gradient(at 90% 84%, rgba(255, 213, 138, 0.5) 0px, transparent 55%),
-          radial-gradient(at 10% 88%, rgba(176, 240, 206, 0.46) 0px, transparent 55%),
-          radial-gradient(at 50% 52%, rgba(216, 188, 255, 0.42) 0px, transparent 62%);
+          radial-gradient(at 16% 10%, rgba(146, 110, 224, 0.42) 0px, transparent 52%),
+          radial-gradient(at 84% 6%, rgba(120, 132, 232, 0.36) 0px, transparent 50%),
+          radial-gradient(at 82% 40%, rgba(232, 90, 156, 0.40) 0px, transparent 52%),
+          radial-gradient(at 14% 56%, rgba(246, 108, 128, 0.36) 0px, transparent 54%),
+          radial-gradient(at 26% 92%, rgba(250, 150, 78, 0.44) 0px, transparent 56%),
+          radial-gradient(at 88% 90%, rgba(255, 206, 110, 0.48) 0px, transparent 56%);
         background-size:
           150px 150px,
-          cover, cover, cover, cover, cover;
+          cover, cover, cover, cover, cover, cover;
         min-height: 100vh;
         overflow: hidden;
       }
@@ -75,15 +77,17 @@
       }
       .phone {
         position: relative;
-        aspect-ratio: 9 / 16; /* Instagram Story / Reel (1080×1920) — fills with no bars */
+        /* phone is a touch taller than 9:16 so it fills more of the 9:16 record
+           area (less top/bottom padding). The RECORD crop stays exact 9:16. */
+        aspect-ratio: 9 / 16.4;
         /* fixed size (not vh) so Chrome's "sharing this tab" bar can't shrink the
            phone mid-record — keeps setup and recording identically composed.
-           Falls back to 90vh only on very short windows so it never overflows. */
-        height: min(740px, 90vh);
+           Falls back to vh only on very short windows so it never overflows. */
+        height: min(760px, 92vh);
         width: auto;
         background: #000;
         border-radius: 54px;
-        padding: 9px;
+        padding: 6px;
         box-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.18);
       }
 
@@ -92,9 +96,9 @@
       .phone::after {
         content: "";
         position: absolute;
-        /* even margin around the phone — the phone screen itself is the 9:16
-           crop; this box is just a visual guide sitting outside it */
-        inset: -24px;
+        /* margin between the phone and the record box; the recorder reads this
+           value and always outputs an exact 9:16 crop regardless */
+        inset: -18px;
         border: 2px dashed rgba(0, 0, 0, 0.35);
         border-radius: 0;
         pointer-events: none;
@@ -103,9 +107,9 @@
       .phone::before {
         content: "◉  RECORD AREA · 9:16";
         position: absolute;
-        left: -24px;
+        left: -18px;
         bottom: 100%;
-        margin-bottom: 28px;
+        margin-bottom: 18px;
         font-family: "Nunito", sans-serif;
         font-weight: 800;
         font-size: 12px;
@@ -126,7 +130,7 @@
         width: 100%;
         height: 100%;
         background: var(--chat-bg);
-        border-radius: 42px;
+        border-radius: 48px; /* = outer 54px − 6px bezel, so corners nest cleanly */
         overflow: hidden;
         display: flex;
         flex-direction: column;
@@ -1566,23 +1570,28 @@
           // let the panel-close animation finish before we measure & crop
           await wait(450);
 
-          // capture the RECORD AREA box: the phone + the 24px margin the dashes
-          // mark (must match the .phone::after inset). Guide is hidden (noguide).
-          const M = 24;
+          // Crop an EXACT 9:16 region around the phone and output 1080×1920, so
+          // Instagram adds NO bars. A small side margin is kept, and the height
+          // is derived from it (a wider top/bottom margin) to hold a true 9:16.
+          // Guide is hidden (noguide) so its dashes aren't captured.
+          // side margin read from the guide box (.phone::after) so the guide and
+          // the actual capture can never drift apart — edit it in ONE place (CSS)
+          const guideCS = getComputedStyle(phone, "::after");
+          const SIDE_M = Math.abs(parseFloat(guideCS.left)) || 12;
           const rect = phone.getBoundingClientRect();
-          const areaX = rect.left - M;
-          const areaY = rect.top - M;
-          const areaW = rect.width + M * 2;
-          const areaH = rect.height + M * 2;
+          const cropW = rect.width + SIDE_M * 2;
+          const cropH = (cropW * 16) / 9; // exact 9:16
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
           const scaleX = srcVideo.videoWidth / window.innerWidth;
           const scaleY = srcVideo.videoHeight / window.innerHeight;
-          const sx = Math.max(0, areaX * scaleX);
-          const sy = Math.max(0, areaY * scaleY);
-          const sw = areaW * scaleX;
-          const sh = areaH * scaleY;
+          const sx = Math.max(0, (cx - cropW / 2) * scaleX);
+          const sy = Math.max(0, (cy - cropH / 2) * scaleY);
+          const sw = cropW * scaleX;
+          const sh = cropH * scaleY;
 
-          const outH = 1920;
-          const outW = Math.round((outH * areaW) / areaH);
+          const outW = 1080;
+          const outH = 1920; // 1080×1920 = exact 9:16
           const canvas = document.createElement("canvas");
           canvas.width = outW;
           canvas.height = outH;
